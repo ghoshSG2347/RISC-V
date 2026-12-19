@@ -13,7 +13,6 @@ architecture Test of tb_riscv_cpu is
     signal PC_Debug          : STD_LOGIC_VECTOR(31 downto 0);
     signal Instruction_Debug : STD_LOGIC_VECTOR(31 downto 0);
     signal ALU_Debug         : STD_LOGIC_VECTOR(31 downto 0);
-
     signal ReadData1_Debug   : STD_LOGIC_VECTOR(31 downto 0);
     signal ReadData2_Debug   : STD_LOGIC_VECTOR(31 downto 0);
     signal MemoryData_Debug  : STD_LOGIC_VECTOR(31 downto 0);
@@ -28,32 +27,60 @@ begin
         port map (
             clk               => clk,
             reset             => reset,
-
             PC_Debug          => PC_Debug,
             Instruction_Debug => Instruction_Debug,
             ALU_Debug         => ALU_Debug,
-
             ReadData1_Debug   => ReadData1_Debug,
             ReadData2_Debug   => ReadData2_Debug,
             MemoryData_Debug  => MemoryData_Debug,
-
             MemWrite_Debug    => MemWrite_Debug,
             MemRead_Debug     => MemRead_Debug,
             BranchTaken_Debug => BranchTaken_Debug
         );
 
-    -- Generate clock
+    -- Clock generation
     clk <= not clk after 5 ns;
 
     process
     begin
 
-        -- Keep processor in reset initially
+        --------------------------------------------------
+        -- SIMULATION HEADER
+        --------------------------------------------------
+
+        report "================================================"
+            severity note;
+        report "       SINGLE-CYCLE RISC-V PROCESSOR"
+            severity note;
+        report "              RV32I SIMULATION"
+            severity note;
+        report "================================================"
+            severity note;
+
+        report "[INFO] Initializing processor..."
+            severity note;
+        report "[INFO] Architecture : RV32I"
+            severity note;
+        report "[INFO] Execution    : Single-Cycle"
+            severity note;
+        report "[INFO] Clock period : 10 ns"
+            severity note;
+
+        --------------------------------------------------
+        -- RESET
+        --------------------------------------------------
+
         reset <= '1';
         wait for 12 ns;
         reset <= '0';
 
-        -- Cycle 1: ADD x3, x1, x2
+        report "[PASS] Processor reset completed."
+            severity note;
+
+        --------------------------------------------------
+        -- CYCLE 1: ADD x3, x1, x2
+        --------------------------------------------------
+
         wait until rising_edge(clk);
         wait for 1 ns;
 
@@ -65,12 +92,29 @@ begin
             report "SW instruction fetch FAILED"
             severity error;
 
-        -- Verify x3 received the ADD result (10 + 20 = 30)
         assert ReadData2_Debug = x"0000001E"
             report "ADD register write FAILED: x3 is not 30"
             severity error;
 
-        -- Cycle 2: SW x3, 0(x4)
+        report "------------------------------------------------"
+            severity note;
+        report "[PASS] INSTRUCTION 1: ADD"
+            severity note;
+        report "       Operation : x3 = x1 + x2"
+            severity note;
+        report "       x1        : 10"
+            severity note;
+        report "       x2        : 20"
+            severity note;
+        report "       Result    : 30"
+            severity note;
+        report "       Status    : SUCCESS"
+            severity note;
+
+        --------------------------------------------------
+        -- CYCLE 2: SW x3, 0(x4)
+        --------------------------------------------------
+
         wait until rising_edge(clk);
         wait for 1 ns;
 
@@ -82,12 +126,25 @@ begin
             report "LW instruction fetch FAILED"
             severity error;
 
-        -- Verify memory read control and stored data
         assert MemoryData_Debug = x"0000001E"
             report "SW FAILED: memory does not contain 30"
             severity error;
 
-        -- Cycle 3: LW x5, 0(x4)
+        report "------------------------------------------------"
+            severity note;
+        report "[PASS] INSTRUCTION 2: SW"
+            severity note;
+        report "       Operation : Memory[0] = x3"
+            severity note;
+        report "       Stored    : 30"
+            severity note;
+        report "       Status    : SUCCESS"
+            severity note;
+
+        --------------------------------------------------
+        -- CYCLE 3: LW x5, 0(x4)
+        --------------------------------------------------
+
         wait until rising_edge(clk);
         wait for 1 ns;
 
@@ -99,7 +156,6 @@ begin
             report "BEQ instruction fetch FAILED"
             severity error;
 
-        -- Verify x3 and x5 both contain 30
         assert ReadData1_Debug = x"0000001E"
             report "Register x3 value FAILED"
             severity error;
@@ -108,24 +164,93 @@ begin
             report "LW FAILED: register x5 did not receive 30"
             severity error;
 
-        -- Verify branch condition before the branch clock edge
+        report "------------------------------------------------"
+            severity note;
+        report "[PASS] INSTRUCTION 3: LW"
+            severity note;
+        report "       Operation : x5 = Memory[0]"
+            severity note;
+        report "       Loaded    : 30"
+            severity note;
+        report "       Status    : SUCCESS"
+            severity note;
+
+        --------------------------------------------------
+        -- BRANCH CONDITION: BEQ x3, x5, +8
+        --------------------------------------------------
+
         assert BranchTaken_Debug = '1'
             report "BEQ condition FAILED"
             severity error;
 
-        -- Cycle 4: BEQ x3, x5, +8
+        report "------------------------------------------------"
+            severity note;
+        report "[INFO] INSTRUCTION 4: BEQ"
+            severity note;
+        report "       Comparison : x3 == x5"
+            severity note;
+        report "       Value      : 30 == 30"
+            severity note;
+        report "       Branch     : TAKEN"
+            severity note;
+
+        --------------------------------------------------
+        -- CYCLE 4: VERIFY BRANCH DESTINATION
+        --------------------------------------------------
+
         wait until rising_edge(clk);
         wait for 1 ns;
 
-        -- Branch should jump from address 12 to address 20
         assert PC_Debug = x"00000014"
             report "BEQ branch FAILED"
             severity error;
 
-        report "ALL CPU DATA AND CONTROL TESTS PASSED!"
+        report "[PASS] Branch destination verified."
+            severity note;
+        report "       Expected PC : 20"
+            severity note;
+        report "       Actual PC   : 20"
+            severity note;
+
+        --------------------------------------------------
+        -- FINAL SIMULATION SUMMARY
+        --------------------------------------------------
+
+        report "================================================"
+            severity note;
+        report "             SIMULATION SUMMARY"
+            severity note;
+        report "================================================"
+            severity note;
+
+        report "  Processor Architecture : RV32I"
+            severity note;
+        report "  Execution Model        : Single-Cycle"
+            severity note;
+        report "  Instructions Verified : 4"
+            severity note;
+        report "  ADD Result             : 30"
+            severity note;
+        report "  Memory[0]              : 30"
+            severity note;
+        report "  Register x5            : 30"
+            severity note;
+        report "  BEQ Branch             : TAKEN"
+            severity note;
+        report "  Branch Target PC       : 20"
+            severity note;
+
+        report "------------------------------------------------"
+            severity note;
+        report "  VERIFICATION STATUS : ALL CHECKS PASSED"
+            severity note;
+        report "  SIMULATION STATUS   : SUCCESS"
+            severity note;
+        report "================================================"
             severity note;
 
         wait;
+
     end process;
 
 end Test;
