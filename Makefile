@@ -59,11 +59,10 @@ test: analyze
 		$(GHDL) -r $(STD) $(WORKDIR) $$tb --stop-time=1us --assert-level=error || exit 1; \
 	done
 	@echo ""
-	@echo "========== ALL TESTS PASSED =========="
-
+	@echo "========== ALL TESTS PASSED ===========
 sim: analyze
 	$(GHDL) -e $(STD) $(WORKDIR) tb_riscv_cpu
-	$(GHDL) -r $(STD) $(WORKDIR) tb_riscv_cpu --vcd=build/riscv_cpu.vcd
+	$(GHDL) -r $(STD) $(WORKDIR) tb_riscv_cpu --vcd=build/riscv_cpu.vcd --stop-time=1us
 
 wave: sim
 	$(GTKWAVE) build/riscv_cpu.vcd
